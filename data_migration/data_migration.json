@@ -1,0 +1,41 @@
+{
+  "name" : "data_migration",
+  "jobMode" : "VISUAL",
+  "description" : "",
+  "role" : "arn:aws:iam::497012402781:role/crawleraccesss3",
+  "executionProperty" : {
+    "maxConcurrentRuns" : 1
+  },
+  "command" : {
+    "name" : "glueetl",
+    "scriptLocation" : "s3://aws-glue-assets-497012402781-eu-north-1/scripts/data_migration.py",
+    "pythonVersion" : "3"
+  },
+  "defaultArguments" : {
+    "--enable-metrics" : "true",
+    "--enable-spark-ui" : "true",
+    "--spark-event-logs-path" : "s3://aws-glue-assets-497012402781-eu-north-1/sparkHistoryLogs/",
+    "--enable-job-insights" : "true",
+    "--enable-observability-metrics" : "true",
+    "--conf" : "spark.eventLog.rolling.enabled=true --conf spark.sql.extensions=io.delta.sql.DeltaSparkSessionExtension --conf spark.sql.catalog.spark_catalog=org.apache.spark.sql.delta.catalog.DeltaCatalog",
+    "--enable-glue-datacatalog" : "true",
+    "--job-bookmark-option" : "job-bookmark-disable",
+    "--datalake-formats" : "delta",
+    "--job-language" : "python",
+    "--TempDir" : "s3://aws-glue-assets-497012402781-eu-north-1/temporary/"
+  },
+  "maxRetries" : 0,
+  "allocatedCapacity" : 2,
+  "timeout" : 480,
+  "maxCapacity" : 2.0,
+  "glueVersion" : "5.0",
+  "numberOfWorkers" : 2,
+  "workerType" : "G.1X",
+  "codeGenConfigurationNodes" : "{\"node-1772100920595\":{\"CustomCode\":{\"ClassName\":\"MyTransform\",\"Code\":\"from pyspark.sql.functions import col\\n\\n# Get the input DynamicFrame\\ndyf = dfc.select(list(dfc.keys())[0])\\n\\n# Convert to DataFrame\\ndf = dyf.toDF()\\n\\n# Multiply two columns\\ndf = df.withColumn(\\n    \\\"total_value\\\",\\n    col(\\\"Price\\\") * col(\\\"Quantity\\\")\\n)\\n\\n# Convert back to DynamicFrame\\nresult_dyf = DynamicFrame.fromDF(df, glueContext, \\\"result_dyf\\\")\\n\\nreturn DynamicFrameCollection({\\\"result\\\": result_dyf}, glueContext)\\n\",\"Inputs\":[\"node-1772101004001\"],\"Name\":\"Total_Value\",\"OutputSchemas\":[{\"Columns\":[{\"Name\":\"OrderID\",\"Type\":\"string\"},{\"Name\":\"Customer\",\"Type\":\"string\"},{\"Name\":\"Item\",\"Type\":\"int\"},{\"Name\":\"Quantity\",\"Type\":\"bigint\"},{\"Name\":\"Price\",\"Type\":\"double\"},{\"Name\":\"OrderDate\",\"Type\":\"string\"},{\"Name\":\"total_value\",\"Type\":\"double\"}]}]}},\"node-1772104358621\":{\"EvaluateDataQualityMultiFrame\":{\"AdditionalDataSources\":{},\"AdditionalOptions\":{\"observations.scope\":\"ALL\",\"performanceTuning.caching\":\"CACHE_NOTHING\"},\"Inputs\":[\"node-1772101461565\"],\"Name\":\"Evaluate Data Quality\",\"PublishingOptions\":{\"CloudWatchMetricsEnabled\":true,\"ResultsPublishingEnabled\":true,\"ResultsS3Prefix\":\"\"},\"Ruleset\":\"# Example rules: Completeness \\\"colA\\\" between 0.4 and 0.8, ColumnCount > 10\\nRules = [\\n    ColumnCount = 7,\\n    ColumnValues \\\"total_value\\\" > 1000\\n]\",\"StopJobOnFailureOptions\":{}}},\"node-1772101784904\":{\"S3DeltaDirectTarget\":{\"AdditionalOptions\":{},\"AutoDataQuality\":{\"EvaluationContext\":\"EvaluateDataQuality_node1772100255995\",\"IsEnabled\":false},\"Compression\":\"snappy\",\"Format\":\"delta\",\"Inputs\":[\"node-1772102460106\"],\"Name\":\"S3 Aggregated\",\"NumberTargetPartitions\":\"0\",\"PartitionKeys\":[],\"Path\":\"s3://buckettutorialglue/s3sinkagg/\",\"SchemaChangePolicy\":{\"EnableUpdateCatalog\":false}}},\"node-1772101004001\":{\"ApplyMapping\":{\"Inputs\":[\"node-1772100868485\"],\"Mapping\":[{\"Dropped\":false,\"FromPath\":[\"orderid\"],\"FromType\":\"string\",\"ToKey\":\"orderid\",\"ToType\":\"string\"},{\"Dropped\":false,\"FromPath\":[\"customer\"],\"FromType\":\"string\",\"ToKey\":\"customer\",\"ToType\":\"string\"},{\"Dropped\":false,\"FromPath\":[\"item\"],\"FromType\":\"string\",\"ToKey\":\"item\",\"ToType\":\"string\"},{\"Dropped\":false,\"FromPath\":[\"quantity\"],\"FromType\":\"string\",\"ToKey\":\"quantity\",\"ToType\":\"string\"},{\"Dropped\":false,\"FromPath\":[\"price\"],\"FromType\":\"string\",\"ToKey\":\"price\",\"ToType\":\"string\"},{\"Dropped\":false,\"FromPath\":[\"orderdate\"],\"FromType\":\"string\",\"ToKey\":\"orderdate\",\"ToType\":\"string\"}],\"Name\":\"Change Schema\"}},\"node-1772101582713\":{\"SelectFromCollection\":{\"Index\":0,\"Inputs\":[\"node-1772100920595\"],\"Name\":\"Select From Collection\"}},\"node-1772100500637\":{\"S3CsvSource\":{\"AdditionalOptions\":{\"EnableSamplePath\":false,\"SamplePath\":\"s3://buckettutorialglue/raw/order_new.csv\"},\"Escaper\":\"\",\"Exclusions\":[],\"Name\":\"Orders_Source\",\"OptimizePerformance\":false,\"OutputSchemas\":[{\"Columns\":[{\"Name\":\"orderid\",\"Type\":\"string\"},{\"Name\":\"customer\",\"Type\":\"string\"},{\"Name\":\"item\",\"Type\":\"string\"},{\"Name\":\"quantity\",\"Type\":\"string\"},{\"Name\":\"price\",\"Type\":\"string\"},{\"Name\":\"orderdate\",\"Type\":\"string\"}]}],\"Paths\":[\"s3://buckettutorialglue/raw/\"],\"QuoteChar\":\"quote\",\"Recurse\":true,\"Separator\":\"comma\",\"WithHeader\":true}},\"node-1772100868485\":{\"DropDuplicates\":{\"Columns\":[],\"Inputs\":[\"node-1772100500637\"],\"Name\":\"Drop Duplicates\"}},\"node-1772101811769\":{\"Aggregate\":{\"Aggs\":[{\"AggFunc\":\"sum\",\"Column\":[\"total_value\"]}],\"Groups\":[[\"Item\"]],\"Inputs\":[\"node-1772101461565\"],\"Name\":\"Aggregate\"}},\"node-1772104828562\":{\"SelectFromCollection\":{\"Index\":0,\"Inputs\":[\"node-1772104358621\"],\"Name\":\"Select From Collection\"}},\"node-1772102460106\":{\"RenameField\":{\"Inputs\":[\"node-1772101811769\"],\"Name\":\"Rename Field\",\"SourcePath\":[\"sum(total_value)\"],\"TargetPath\":[\"Total_value\"]}},\"node-1772101461565\":{\"SparkSQL\":{\"Inputs\":[\"node-1772101582713\"],\"Name\":\"SQL Query\",\"OutputSchemas\":[{\"Columns\":[{\"Name\":\"OrderID\",\"Type\":\"string\"},{\"Name\":\"Customer\",\"Type\":\"string\"},{\"Name\":\"Item\",\"Type\":\"string\"},{\"Name\":\"Quantity\",\"Type\":\"bigint\"},{\"Name\":\"Price\",\"Type\":\"double\"},{\"Name\":\"OrderDate\",\"Type\":\"string\"},{\"Name\":\"total_value\",\"Type\":\"double\"}]}],\"SqlAliases\":[{\"Alias\":\"myDataSource\",\"From\":\"node-1772101582713\"}],\"SqlQuery\":\"SELECT * FROM myDataSource\\nWHERE total_value > 1000\"}},\"node-1772101764513\":{\"S3GlueParquetTarget\":{\"AutoDataQuality\":{\"EvaluationContext\":\"EvaluateDataQuality_node1772100255995\",\"IsEnabled\":false},\"Compression\":\"snappy\",\"Inputs\":[\"node-1772104828562\"],\"Name\":\"Sink S3\",\"NumberTargetPartitions\":\"0\",\"PartitionKeys\":[],\"Path\":\"s3://buckettutorialglue/s3sink/\",\"SchemaChangePolicy\":{\"EnableUpdateCatalog\":false}}}}",
+  "sourceControlDetails" : {
+    "provider" : "GITHUB",
+    "repository" : "data_migration",
+    "branch" : "main",
+    "folder" : "data_migration"
+  }
+}
